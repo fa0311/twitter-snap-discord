@@ -20,7 +20,7 @@ export const createTwitterSnapClient = async (config: TwitterSnapConfig) => {
 		if (res.ok && res.body && length && contentType) {
 			return { res: res, body: res.body, length: length, contentType: contentType };
 		} else {
-			throw new Error(`Failed to fetch: ${res.status} ${res.statusText}`);
+			throw new Error(`Failed to fetch: ${res.status} ${await res.text()}`);
 		}
 	};
 
