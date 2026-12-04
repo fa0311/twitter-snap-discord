@@ -131,7 +131,7 @@ client.on("messageCreate", async (message) => {
 		}
 	} catch (e) {
 		log.error(e);
-		await chain.reply({ content: "Failed to process the URLs." });
+		await chain.reply({ content: `Failed to process the URLs.\n${e}` });
 	}
 });
 
@@ -165,7 +165,7 @@ client.on("interactionCreate", async (interaction) => {
 		});
 	} catch (e) {
 		log.error(e);
-		await chain.reply({ content: "Failed to process the URL.", ephemeral: true });
+		await chain.reply({ content: `Failed to process the URL.\n${e}`, ephemeral: true });
 	}
 });
 
