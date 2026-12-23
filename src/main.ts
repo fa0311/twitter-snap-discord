@@ -8,9 +8,9 @@ import { getEnv } from "./env.js";
 import { createIntractionChain, createMessageChain } from "./utils/discord.js";
 import { createMutex } from "./utils/mutex.js";
 import { PIXIV_REGEX, TWITTER_REGEX } from "./utils/regex.js";
-import { snapCommand } from "./utils/slashCommand.js";
+import { getSnapOptions, snapCommand } from "./utils/slashCommand.js";
 import { createWebdavClient } from "./utils/storage.js";
-import { createTwitterSnapClient, getExtByContentType } from "./utils/twitter-snap.js";
+import { createTwitterSnapClient, getExtByContentType, type SnapOptions } from "./utils/twitter-snap.js";
 
 const env = await getEnv();
 
@@ -61,17 +61,18 @@ const checkStorage = async (name: string) => {
 	return exists ? exists[0] : null;
 };
 
-const twitterSnap = async (param: { url: string; id: string; mode: "twitter" | "pixiv"; dir?: string }) => {
-	const exists = await checkStorage(param.id);
+const twitterSnap = async (param: { url: string; id: string; mode: "twitter" | "pixiv"; dir?: string; options: SnapOptions }) => {
+	const dirName = param.dir ? `${param.dir}/` : "";
+	const name = dirName + [param.id, ...Object.entries(param.options).flat()].join("-");
+	const exists = await checkStorage(name);
 	if (exists) {
 		console.log(`Exists ${param.url}`);
 		return exists;
 	} else {
 		log.info(`Processing ${param.url}`);
-		const dirName = param.dir ? `${param.dir}/` : "";
-		const res = await snap[param.mode](param.id);
+		const res = await snap[param.mode](param.id, param.options);
 		const ext = getExtByContentType(res.contentType);
-		const dir = storage.path(`${dirName}${param.id}.${ext}`);
+		const dir = storage.path(`${name}.${ext}`);
 		const nodeReadable = Readable.fromWeb(res.body);
 		const nodeWriteStream = await dir.createWriteStream({
 			headers: {
@@ -84,13 +85,13 @@ const twitterSnap = async (param: { url: string; id: string; mode: "twitter" | "
 	}
 };
 
-const createMatchs = (message: string) => {
+const createMatchs = (message: string, options: SnapOptions = {}) => {
 	return [
 		...[...message.matchAll(new RegExp(TWITTER_REGEX, "g"))].map(
-			(match) => [match, () => twitterSnap({ url: match[0], id: match.groups!.id!, mode: "twitter" })] as const,
+			(match) => [match, () => twitterSnap({ url: match[0], id: match.groups!.id!, mode: "twitter", options })] as const,
 		),
 		...[...message.matchAll(new RegExp(PIXIV_REGEX, "g"))].map(
-			(match) => [match, () => twitterSnap({ url: match[0], id: match.groups!.id!, mode: "pixiv", dir: "pixiv" })] as const,
+			(match) => [match, () => twitterSnap({ url: match[0], id: match.groups!.id!, mode: "pixiv", dir: "pixiv", options })] as const,
 		),
 	];
 };
@@ -141,7 +142,7 @@ client.on("interactionCreate", async (interaction) => {
 
 	const chain = createIntractionChain(interaction);
 
-	const matches = createMatchs(url);
+	const matches = createMatchs(url, getSnapOptions(interaction));
 
 	if (matches.length === 0) {
 		await chain.reply({ content: "Invalid URL", ephemeral: true });

@@ -4,6 +4,12 @@ type TwitterSnapConfig = {
 	baseurl: string;
 };
 
+export type SnapOptions = {
+	theme?: string;
+	translate?: string;
+	thread?: string;
+};
+
 export const getRand = () => {
 	const S = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 	const N = 16;
@@ -13,8 +19,8 @@ export const getRand = () => {
 };
 
 export const createTwitterSnapClient = async (config: TwitterSnapConfig) => {
-	const base = async (path: string) => {
-		const res = await fetch(`${config.baseurl}${path}`, { method: "GET" });
+	const base = async (path: string, options: SnapOptions) => {
+		const res = await fetch(`${config.baseurl}${path}?${new URLSearchParams(options)}`, { method: "GET" });
 		const length = res.headers.get("Content-Length");
 		const contentType = res.headers.get("Content-Type");
 		if (res.ok && res.body && length && contentType) {
@@ -24,11 +30,11 @@ export const createTwitterSnapClient = async (config: TwitterSnapConfig) => {
 		}
 	};
 
-	const twitter = async (id: string) => {
-		return base(`/twitter/${id}`);
+	const twitter = async (id: string, options: SnapOptions) => {
+		return base(`/twitter/${id}`, options);
 	};
-	const pixiv = async (id: string) => {
-		return base(`/pixiv/${id}`);
+	const pixiv = async (id: string, options: SnapOptions) => {
+		return base(`/pixiv/${id}`, options);
 	};
 	return { twitter, pixiv };
 };
